@@ -57,56 +57,6 @@ a{color:inherit;text-decoration:none}
 button{font:inherit}
 
 
-/* THEME SWITCH + ORIGIN-BASED REVEAL */
-
-const themeToggle = document.getElementById("theme-toggle");
-const themeMeta = document.getElementById("theme-color-meta");
-const root = document.documentElement;
-
-function setTheme(theme){
-  root.dataset.theme = theme;
-  const isLight = theme === "light";
-  themeToggle.setAttribute("aria-pressed", String(isLight));
-  themeToggle.setAttribute(
-    "aria-label",
-    isLight ? "Switch to dark mode" : "Switch to light mode"
-  );
-  themeToggle.querySelector(".theme-toggle-label").textContent =
-    isLight ? "DARK MODE" : "LIGHT MODE";
-  themeMeta.setAttribute("content", isLight ? "#f4f4f1" : "#050505");
-
-  try {
-    localStorage.setItem("arth-theme", theme);
-  } catch (_) {}
-}
-
-setTheme(root.dataset.theme === "light" ? "light" : "dark");
-
-themeToggle.addEventListener("click", () => {
-  const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
-  const buttonRect = themeToggle.getBoundingClientRect();
-  const originX = buttonRect.left + buttonRect.width / 2;
-  const originY = buttonRect.top + buttonRect.height / 2;
-  const farX = Math.max(originX, window.innerWidth - originX);
-  const farY = Math.max(originY, window.innerHeight - originY);
-  const revealRadius = Math.hypot(farX, farY) + 24;
-
-  root.style.setProperty("--theme-origin-x", `${originX}px`);
-  root.style.setProperty("--theme-origin-y", `${originY}px`);
-  root.style.setProperty("--theme-reveal-radius", `${revealRadius}px`);
-
-  if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const transition = document.startViewTransition(() => setTheme(nextTheme));
-    transition.finished.finally(() => {
-      root.style.removeProperty("--theme-origin-x");
-      root.style.removeProperty("--theme-origin-y");
-      root.style.removeProperty("--theme-reveal-radius");
-    });
-  } else {
-    setTheme(nextTheme);
-  }
-});
-
 /* LOADER */
 
 .loader{
@@ -998,6 +948,58 @@ html[data-theme="light"] .grain{opacity:.018}
 </footer>
 
 <script>
+
+/* THEME SWITCH + ORIGIN-BASED REVEAL */
+
+const themeToggle = document.getElementById("theme-toggle");
+const themeMeta = document.getElementById("theme-color-meta");
+const root = document.documentElement;
+
+function setTheme(theme){
+  root.dataset.theme = theme;
+  const isLight = theme === "light";
+  themeToggle.setAttribute("aria-pressed", String(isLight));
+  themeToggle.setAttribute(
+    "aria-label",
+    isLight ? "Switch to dark mode" : "Switch to light mode"
+  );
+  themeToggle.querySelector(".theme-toggle-label").textContent =
+    isLight ? "DARK MODE" : "LIGHT MODE";
+  themeMeta.setAttribute("content", isLight ? "#f4f4f1" : "#050505");
+
+  try {
+    localStorage.setItem("arth-theme", theme);
+  } catch (_) {}
+}
+
+setTheme(root.dataset.theme === "light" ? "light" : "dark");
+
+themeToggle.addEventListener("click", () => {
+  const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
+  const rect = themeToggle.getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+  const radius = Math.hypot(
+    Math.max(x, innerWidth - x),
+    Math.max(y, innerHeight - y)
+  ) + 24;
+
+  root.style.setProperty("--theme-origin-x", `${x}px`);
+  root.style.setProperty("--theme-origin-y", `${y}px`);
+  root.style.setProperty("--theme-reveal-radius", `${radius}px`);
+
+  if (document.startViewTransition &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const transition = document.startViewTransition(() => setTheme(nextTheme));
+    transition.finished.finally(() => {
+      root.style.removeProperty("--theme-origin-x");
+      root.style.removeProperty("--theme-origin-y");
+      root.style.removeProperty("--theme-reveal-radius");
+    });
+  } else {
+    setTheme(nextTheme);
+  }
+});
 
 /* LOADER */
 
