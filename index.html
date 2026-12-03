@@ -1,970 +1,345 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#050505">
-<title>SIGIL — Type to create</title>
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lily Point-Lines</title>
 <style>
-:root {
-  --bg: #fff;
-  --ink: #171717;
-  --art: #b8a4ff;
-  --glow: rgba(184,164,255,.35);
-  --intensity: .85;
-  --art-size: 1;
-}
-
-* { box-sizing: border-box; }
-
-html, body {
-  width: 100%;
-  height: 100%;
-  margin: 0;
-}
-
-body {
-  overflow: hidden;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: Georgia, "Times New Roman", serif;
-  transition: background .55s ease, color .55s ease;
-}
-
-body.active {
-  background: #050505;
-  color: #f5f1ea;
-}
-
-.stage {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  min-height: 420px;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.grain {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: .08;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");
-}
-
-.topbar {
-  position: absolute;
-  z-index: 20;
-  top: 26px;
-  left: 28px;
-}
-
-.menu-button {
-  border: 1px solid currentColor;
-  color: inherit;
-  background: transparent;
-  border-radius: 30px;
-  padding: 10px 16px;
-  font: 600 10px/1 Arial, sans-serif;
-  letter-spacing: .16em;
-  cursor: pointer;
-  transition: .2s;
-}
-
-.menu-button:hover {
-  background: var(--ink);
-  color: var(--bg);
-}
-
-body.active .menu-button:hover {
-  background: #f5f1ea;
-  color: #050505;
-}
-
-.hint {
-  position: absolute;
-  top: 36px;
-  right: 30px;
-  font: 9px Arial, sans-serif;
-  letter-spacing: .2em;
-  opacity: .48;
-  text-transform: uppercase;
-}
-
-.composition {
-  position: relative;
-  width: min(1000px, 92vw);
-  min-height: 320px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 4vw;
-}
-
-.word {
-  position: relative;
-  z-index: 4;
-  outline: none;
-  border: 0;
-  min-width: 1ch;
-  max-width: 100%;
-  text-align: center;
-  font-size: clamp(64px, 12vw, 150px);
-  line-height: .95;
-  letter-spacing: -.075em;
-  font-weight: 400;
-  overflow-wrap: anywhere;
-  caret-color: var(--art);
-  transition: color .4s ease, transform .4s ease;
-}
-
-.word:empty::before {
-  content: "type here";
-  opacity: .22;
-}
-
-body.active .word {
-  text-shadow: 0 0 35px rgba(255,255,255,.07);
-}
-
-.sigil-wrap {
-  position: absolute;
-  z-index: 2;
-  width: min(430px, 55vw);
-  height: min(430px, 55vw);
-  pointer-events: none;
-  opacity: 0;
-  transform: scale(.78) rotate(-8deg);
-  transition: opacity .7s ease, transform .9s cubic-bezier(.2,.8,.2,1);
-  filter: drop-shadow(0 0 12px var(--glow));
-}
-
-.sigil-wrap.show {
-  opacity: calc(.25 + var(--intensity) * .75);
-  transform: scale(var(--art-size)) rotate(0);
-}
-
-.sigil-wrap.left {
-  right: calc(50% + 130px);
-}
-
-.sigil-wrap.right {
-  left: calc(50% + 130px);
-  transform: scale(.78) rotate(8deg);
-}
-
-.sigil-wrap.right.show {
-  transform: scale(var(--art-size)) rotate(0);
-}
-
-.sigil-wrap.both {
-  width: min(360px, 43vw);
-  height: min(360px, 43vw);
-}
-
-.sigil-wrap.both.left {
-  right: calc(50% + 155px);
-}
-
-.sigil-wrap.both.right {
-  left: calc(50% + 155px);
-}
-
-.sigil-wrap svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.sigil-wrap path,
-.sigil-wrap circle,
-.sigil-wrap ellipse,
-.sigil-wrap line,
-.sigil-wrap polygon {
-  vector-effect: non-scaling-stroke;
-}
-
-.sigil-wrap .main {
-  stroke: var(--art);
-  stroke-width: 1.65;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.sigil-wrap .fine {
-  stroke: var(--art);
-  stroke-width: .75;
-  fill: none;
-  opacity: .7;
-}
-
-.sigil-wrap .solid {
-  fill: var(--art);
-  stroke: none;
-}
-
-.sigil-wrap .glow {
-  stroke: var(--art);
-  stroke-width: 4;
-  fill: none;
-  opacity: .18;
-  filter: blur(4px);
-}
-
-.side-label {
-  position: absolute;
-  bottom: 30px;
-  left: 50%;
-  transform: translateX(-50%);
-  font: 9px Arial, sans-serif;
-  letter-spacing: .28em;
-  opacity: .35;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-/* SETTINGS PANEL */
-
-.panel {
-  position: absolute;
-  z-index: 30;
-  top: 72px;
-  left: 28px;
-  width: min(290px, calc(100vw - 56px));
-  padding: 20px;
-  background: rgba(14,14,16,.96);
-  color: #eee;
-  border: 1px solid rgba(255,255,255,.16);
-  border-radius: 12px;
-  box-shadow: 0 20px 70px rgba(0,0,0,.35);
-  backdrop-filter: blur(18px);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-8px);
-  transition: .22s ease;
-  font: 12px Arial, sans-serif;
-}
-
-.panel.open {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
-}
-
-.panel-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.panel-head strong {
-  font-size: 10px;
-  letter-spacing: .2em;
-}
-
-.close {
-  background: none;
-  border: 0;
-  color: #aaa;
-  font-size: 20px;
-  cursor: pointer;
-}
-
-.control {
-  margin: 17px 0;
-}
-
-.control-head {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 9px;
-  color: #c8c8c8;
-  font-size: 10px;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-
-input[type="range"] {
-  width: 100%;
-  accent-color: #c0adff;
-  cursor: pointer;
-}
-
-input[type="color"] {
-  width: 36px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-
-select {
-  width: 100%;
-  background: #202024;
-  color: #eee;
-  border: 1px solid #444;
-  padding: 10px;
-  border-radius: 6px;
-  font: 12px Arial, sans-serif;
-  outline: none;
-}
-
-.color-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.swatches {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.swatch {
-  width: 21px;
-  height: 21px;
-  border-radius: 50%;
-  border: 1px solid #777;
-  cursor: pointer;
-}
-
-.reset {
-  width: 100%;
-  padding: 11px;
-  margin-top: 10px;
-  border: 1px solid #555;
-  background: transparent;
-  color: #eee;
-  border-radius: 6px;
-  cursor: pointer;
-  font: 10px Arial, sans-serif;
-  letter-spacing: .15em;
-}
-
-@media (max-width: 650px) {
-  .topbar {
-    top: 18px;
-    left: 18px;
-  }
-
-  .hint {
-    top: 25px;
-    right: 18px;
-    font-size: 8px;
-  }
-
-  .composition {
-    padding: 35px 6vw;
-    min-height: 260px;
-  }
-
-  .word {
-    font-size: clamp(54px, 15vw, 100px);
-  }
-
-  .sigil-wrap {
-    width: 38vw;
-    height: 38vw;
-  }
-
-  .sigil-wrap.left {
-    right: calc(50% + 75px);
-  }
-
-  .sigil-wrap.right {
-    left: calc(50% + 75px);
-  }
-
-  .sigil-wrap.both.left {
-    right: calc(50% + 95px);
-  }
-
-  .sigil-wrap.both.right {
-    left: calc(50% + 95px);
-  }
-
-  .side-label {
-    bottom: 20px;
-  }
-}
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 </style>
 </head>
-
 <body>
-
-<main class="stage">
-
-  <div class="grain"></div>
-
-  <header class="topbar">
-    <button class="menu-button" id="menuBtn" aria-expanded="false">
-      ✳ &nbsp; SETTINGS
-    </button>
-  </header>
-
-  <div class="hint">A living typographic study</div>
-
-  <section class="composition" aria-label="Typography canvas">
-
-    <div class="sigil-wrap left" id="sigilLeft"></div>
-
-    <div class="sigil-wrap right" id="sigilRight"></div>
-
-    <div
-      class="word"
-      id="word"
-      contenteditable="true"
-      spellcheck="false"
-      role="textbox"
-      aria-label="Type your word or phrase"
-    > </div>
-
-  </section>
-
-  <div class="side-label" id="status">
-    TYPE SOMETHING TO BEGIN
-  </div>
-
-  <!-- SETTINGS -->
-
-  <aside class="panel" id="panel">
-
-    <div class="panel-head">
-      <strong>COMPOSITION SETTINGS</strong>
-      <button class="close" id="closeBtn">×</button>
-    </div>
-
-    <div class="control">
-
-      <div class="control-head">
-        <label for="color">Sigil colour</label>
-        <span id="colorName">Lavender</span>
-      </div>
-
-      <div class="color-row">
-
-        <input id="color" type="color" value="#b8a4ff">
-
-        <div class="swatches">
-
-          <button class="swatch" data-color="#b8a4ff"
-          style="background:#b8a4ff" aria-label="Lavender"></button>
-
-          <button class="swatch" data-color="#f0f0f0"
-          style="background:#f0f0f0" aria-label="White"></button>
-
-          <button class="swatch" data-color="#ff4568"
-          style="background:#ff4568" aria-label="Red"></button>
-
-          <button class="swatch" data-color="#5be7d0"
-          style="background:#5be7d0" aria-label="Mint"></button>
-
-          <button class="swatch" data-color="#e4b45c"
-          style="background:#e4b45c" aria-label="Gold"></button>
-
-        </div>
-      </div>
-    </div>
-
-    <div class="control">
-      <div class="control-head">
-        <label for="intensity">Intensity</label>
-        <output id="intensityVal">85%</output>
-      </div>
-      <input id="intensity" type="range"
-      min="10" max="100" value="85">
-    </div>
-
-    <div class="control">
-      <div class="control-head">
-        <label for="size">Artwork scale</label>
-        <output id="sizeVal">100%</output>
-      </div>
-      <input id="size" type="range"
-      min="65" max="130" value="100">
-    </div>
-
-    <div class="control">
-      <div class="control-head">
-        <label for="side">Artwork position</label>
-      </div>
-
-      <select id="side">
-        <option value="left">Left of text</option>
-        <option value="right">Right of text</option>
-        <option value="both">Both sides</option>
-      </select>
-    </div>
-
-    <div class="control">
-      <div class="control-head">
-        <label for="style">Sigil character</label>
-      </div>
-
-      <select id="style">
-        <option value="auto">Auto from your text</option>
-        <option value="thorn">Thorn / organic</option>
-        <option value="orbital">Orbital / celestial</option>
-        <option value="circuit">Circuit / technical</option>
-        <option value="flame">Flame / sharp</option>
-      </select>
-    </div>
-
-    <button class="reset" id="resetBtn">
-      RESET SETTINGS
-    </button>
-
-  </aside>
-
-</main>
-
+<canvas id="gl"></canvas>
 <script>
-(() => {
 
-  const word = document.getElementById('word');
-  const panel = document.getElementById('panel');
-  const menuBtn = document.getElementById('menuBtn');
+const TAU = Math.PI * 2;
+const cv = document.getElementById('gl');
+const gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
 
-  const left = document.getElementById('sigilLeft');
-  const right = document.getElementById('sigilRight');
+let _s = 20261110;
+function rand() { _s = (_s * 1664525 + 1013904223) >>> 0; return _s / 4294967296; }
+const rnd = (a, b) => a + rand() * (b - a);
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const LIGHT = norm([-0.35, 0.55, 0.78]);
 
-  const status = document.getElementById('status');
+const PTS = [], HAIR = [], CONN = [];
+const surfSamples = [];               
+function put(arr, p, c, v, seed, flag) { arr.push(p[0], p[1], p[2], c[0], c[1], c[2], v[0], v[1], v[2], seed, flag); }
 
-  const color = document.getElementById('color');
-  const intensity = document.getElementById('intensity');
-  const size = document.getElementById('size');
+function frame(center, axis) {
+  const Z = norm(axis);
+  let X = cross([0, 1, 0], Z); if (Math.hypot(...X) < 1e-3) X = [1, 0, 0]; X = norm(X);
+  const Y = cross(Z, X);
+  return {
+    pt: p => [center[0] + X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2], center[1] + X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2], center[2] + X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2]],
+    dir: p => [X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2], X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2], X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2]],
+  };
+}
 
-  const side = document.getElementById('side');
-  const style = document.getElementById('style');
-
-  let lastText = '';
-
-  // MENU
-
-  menuBtn.addEventListener('click', () => {
-    const open = panel.classList.toggle('open');
-    menuBtn.setAttribute('aria-expanded', String(open));
-  });
-
-  document.getElementById('closeBtn').addEventListener('click', () => {
-    panel.classList.remove('open');
-    menuBtn.setAttribute('aria-expanded', 'false');
-  });
-
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      panel.classList.remove('open');
-      menuBtn.setAttribute('aria-expanded', 'false');
-    }
-  });
-
-  // TEXT HASH
-
-  function hashText(str) {
-
-    let h = 2166136261;
-
-    for (let i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-
-    return h >>> 0;
+function petalSurface(o) {
+  const N = 140, R = new Float32Array(N + 1), Zt = new Float32Array(N + 1), PH = new Float32Array(N + 1);
+  let r = 0.03 * o.L, z = 0;
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, ph = o.phi0 + o.a1 * u + o.a2 * u * u * u;
+    R[i] = r; Zt[i] = z; PH[i] = ph;
+    r += Math.sin(ph) * o.L / N; z += Math.cos(ph) * o.L / N;
   }
-
-  // TEXT CATEGORY
-
-  function categoryFor(text) {
-
-    const t = text.toLowerCase();
-
-    if (/cyber|tech|code|system|digital|robot|machine|net|data/.test(t))
-      return 'circuit';
-
-    if (/moon|star|space|cosmos|void|night|sun|angel|heaven/.test(t))
-      return 'orbital';
-
-    if (/fire|flame|rage|wolf|snake|dragon|venom|blade/.test(t))
-      return 'flame';
-
-    return 'thorn';
+  const ca = Math.cos(o.az), sa = Math.sin(o.az);
+  const width = u => o.W * Math.pow(Math.sin(Math.PI * Math.pow(clamp(u, 0, 1), 0.78)), 0.72);
+  function pos(u, v) {
+    const uc = clamp(u, 0, 1), f = uc * N, i = Math.min(N - 1, f | 0), t = f - i;
+    const rr = R[i] + (R[i + 1] - R[i]) * t, zz = Zt[i] + (Zt[i + 1] - Zt[i]) * t, ph = PH[i] + (PH[i + 1] - PH[i]) * t;
+    const w = width(uc);
+    const nr = -Math.cos(ph), nz = Math.sin(ph);
+    const tw = o.tw * uc, ct = Math.cos(tw), st = Math.sin(tw);
+    const off = w * (-o.k * v * v
+      + o.ruf * Math.sin(uc * o.fr + o.ph + v * 1.3) * v * v * smooth(0.15, 0.6, uc)
+      + o.ruf * 0.5 * Math.sin(uc * o.fr * 2.3 + o.ph * 2 - v * 2.0) * Math.abs(v) * v * v * uc
+      - 0.10 * Math.exp(-(v * v) / 0.02));
+    const sv = v * w;                      // across
+    const sideAmt = sv * ct - off * st, nAmt = sv * st + off * ct;
+    const rad = rr + nr * nAmt, zloc = zz + nz * nAmt, tang = sideAmt + o.bend * uc * uc * o.L;
+    return [ca * rad - sa * tang, sa * rad + ca * tang, zloc];
   }
+  function inner(u) { const i = Math.round(clamp(u, 0, 1) * N), ph = PH[i]; return [-Math.cos(ph) * ca, -Math.cos(ph) * sa, Math.sin(ph)]; }
+  return { pos, width, inner };
+}
 
-  // GENERATE CYPERSIGILISM ART
+const C = {
+  crimson: [0.82, 0.07, 0.27], pink: [0.95, 0.33, 0.52], pale: [1.0, 0.86, 0.91], deep: [0.46, 0.01, 0.14],
+  nectar: [0.90, 0.82, 0.22], backPink: [0.80, 0.42, 0.55], backGreen: [0.66, 0.70, 0.34],
+  wiltY: [0.88, 0.76, 0.26], wiltP: [0.74, 0.40, 0.50], leafD: [0.10, 0.26, 0.08], leafL: [0.32, 0.52, 0.18],
+};
 
-  function makeSigil(text, variant) {
-
-    const seed = hashText(text + variant);
-
-    const rand = (n) => {
-      let x = Math.sin(seed * .000001 + n * 127.1) * 43758.5453;
-      return x - Math.floor(x);
-    };
-
-    const chosen = variant === 'auto'
-      ? categoryFor(text)
-      : variant;
-
-    let paths = '';
-
-    const add = (cls, d) =>
-      paths += `<path class="${cls}" d="${d}"/>`;
-
-    const circle = (cls, cx, cy, r) =>
-      paths += `<circle class="${cls}" cx="${cx}" cy="${cy}" r="${r}"/>`;
-
-    // Main mirrored spine
-
-    add('glow',
-      'M180 330 C115 260 245 205 175 130 C145 96 178 57 180 25'
-    );
-
-    add('main',
-      'M180 330 C115 260 245 205 175 130 C145 96 178 57 180 25'
-    );
-
-    add('main',
-      'M180 330 C245 260 115 205 185 130 C215 96 182 57 180 25'
-    );
-
-    add('fine',
-      'M180 320 C150 250 210 205 180 140 C165 105 180 75 180 45'
-    );
-
-    // Organic branches
-
-    for (let i = 0; i < 7; i++) {
-
-      const y = 55 + i * 38;
-      const dir = i % 2 ? 1 : -1;
-
-      const reach = 30 + rand(i) * 50;
-
-      const x = 180 + dir * (15 + rand(i + 20) * 18);
-
-      const tipX = x + dir * reach;
-      const tipY = y - 22 - rand(i + 40) * 24;
-
-      add('main',
-        `M${x} ${y} Q${x+dir*reach*.35} ${y-8} ${tipX} ${tipY} Q${x+dir*reach*.65} ${y+3} ${x} ${y+15}`
-      );
-
-      add('fine',
-        `M${tipX} ${tipY} l${dir*12} -${10+rand(i+60)*12} l${-dir*5} 16`
-      );
-
-      add('fine',
-        `M${x} ${y+4} l${-dir*(12+rand(i+80)*18)} ${18+rand(i+90)*16}`
-      );
-
+function addPetal(fr, o, mode, nPts, nHair) {
+  const S = petalSurface(o);
+  const spots = [];
+  if (mode !== 'leaf') for (let i = 0; i < (mode === 'lily' ? 110 : 40); i++)
+    spots.push([0.07 + 0.62 * Math.pow(rand(), 1.25), rnd(-0.8, 0.8), rnd(0.004, 0.011) * o.L]);
+  for (let i = 0; i < nPts; i++) {
+    const u = Math.pow(rand(), 0.85), v = rnd(-1, 1), av = Math.abs(v);
+    const P = S.pos(u, v), e = 0.004;
+    const Pu = S.pos(u + e, v), Pv = S.pos(u, v + e);
+    let nl = norm(cross([Pu[0] - P[0], Pu[1] - P[1], Pu[2] - P[2]], [Pv[0] - P[0], Pv[1] - P[1], Pv[2] - P[2]]));
+    const ni = S.inner(u); if (nl[0] * ni[0] + nl[1] * ni[1] + nl[2] * ni[2] < 0) nl = [-nl[0], -nl[1], -nl[2]];
+    let n = fr.dir(nl);
+    const W = fr.pt(P);
+    let front = n[2] > 0; if (!front) n = [-n[0], -n[1], -n[2]];
+    let c;
+    if (mode === 'leaf') {
+      c = mix3(C.leafD, C.leafL, 0.25 + 0.5 * rand() * u); if (av < 0.06) c = mix3(c, C.leafL, 0.6);
+    } else if (mode === 'wilt') {
+      c = mix3(C.wiltY, C.wiltP, smooth(0.25, 0.9, av) * 0.8 + 0.15 * Math.sin(u * 9 + v * 3));
+      c = mix3(c, C.pale, smooth(0.86, 1, av) * 0.8);
+    } else if (front) {
+      c = mix3(C.crimson, C.pink, smooth(0.3, 0.85, av));
+      if (av < 0.12 && u > 0.25) c = mix3(c, C.deep, 0.35 * (1 - av / 0.12));
+      c = mix3(c, C.pale, Math.max(smooth(0.8, 1.0, av), smooth(0.86, 1, u) * 0.6));
+      const nect = (1 - smooth(0.12, 0.5, u)) * (1 - smooth(0.08, 0.3 + 0.2 * (1 - u), av));
+      c = mix3(c, C.nectar, nect);
+    } else {
+      c = mix3(C.backPink, C.backGreen, (1 - smooth(0.0, 0.35, av)) * 0.75);
+      c = mix3(c, C.pale, smooth(0.8, 1, av) * 0.7);
     }
-
-    // ORBITAL DESIGN
-
-    if (chosen === 'orbital') {
-
-      circle('main', 180, 178, 78);
-      circle('fine', 180, 178, 105);
-
-      paths += `
-        <ellipse class="main"
-        cx="180" cy="178" rx="130" ry="42"
-        transform="rotate(-38 180 178)"/>
-
-        <ellipse class="fine"
-        cx="180" cy="178" rx="110" ry="28"
-        transform="rotate(42 180 178)"/>
-      `;
-
-      for (let i = 0; i < 8; i++) {
-
-        const a = i * Math.PI / 4;
-
-        circle(
-          'solid',
-          180 + Math.cos(a) * 105,
-          178 + Math.sin(a) * 105,
-          2.2
-        );
-
+    if (mode !== 'leaf' && (front || mode === 'wilt')) {
+      const w = S.width(u);
+      for (let s = 0; s < spots.length; s++) {
+        const sp = spots[s], du = (u - sp[0]) * o.L, dv = (v - sp[1]) * w;
+        if (du * du * 0.5 + dv * dv < sp[2] * sp[2]) { c = mix3(c, C.deep, mode === 'lily' ? 0.9 : 0.5); break; }
       }
-
     }
-
-    // CIRCUIT DESIGN
-
-    else if (chosen === 'circuit') {
-
-      for (let i = 0; i < 5; i++) {
-
-        const y = 75 + i * 48;
-        const d = i % 2 ? 1 : -1;
-
-        add('main',
-          `M180 ${y} h${d*35} v${d*25} h${d*35}`
-        );
-
-        circle('solid', 180 + d * 70, y + d * 25, 3);
-
-      }
-
-      circle('fine', 180, 178, 58);
-      circle('main', 180, 178, 24);
-
-      add('fine', 'M180 105 V80 M180 250 V276');
-
-    }
-
-    // FLAME DESIGN
-
-    else if (chosen === 'flame') {
-
-      add('main',
-        'M180 300 C65 235 115 150 180 55 C165 135 250 132 235 210 C226 258 205 285 180 300 Z'
-      );
-
-      add('fine',
-        'M180 270 C140 225 165 178 195 145 C190 190 225 213 180 270 Z'
-      );
-
-      add('main',
-        'M180 55 l-16 24 16 -8 16 8 Z'
-      );
-
-    }
-
-    // THORN DESIGN
-
-    else {
-
-      add('main',
-        'M180 25 l-18 48 18 -18 18 18 Z'
-      );
-
-      add('main',
-        'M180 330 l-14 -38 14 10 14 -10 Z'
-      );
-
-      add('fine',
-        'M75 180 Q115 145 145 180 Q115 215 75 180 Z'
-      );
-
-      add('fine',
-        'M285 180 Q245 145 215 180 Q245 215 285 180 Z'
-      );
-
-      for (let i = 0; i < 6; i++) {
-
-        const x = 70 + i * 44;
-        const y = 90 + rand(i + 110) * 150;
-
-        paths += `
-          <polygon class="fine"
-          points="${x},${y-9} ${x+5},${y}
-          ${x},${y+9} ${x-5},${y}"/>
-        `;
-
-      }
-
-    }
-
-    circle('main', 180, 178, 7);
-    circle('fine', 180, 178, 14);
-
-    add('fine', 'M180 10 V345 M20 178 H340');
-
-    // Small decorative particles
-
-    for (let i = 0; i < 12; i++) {
-
-      const x = 35 + rand(i + 200) * 290;
-      const y = 35 + rand(i + 300) * 290;
-      const r = 1 + rand(i + 400) * 2;
-
-      circle('solid', x, y, r);
-
-    }
-
-    return `
-      <svg viewBox="0 0 360 360"
-      xmlns="http://www.w3.org/2000/svg">
-        ${paths}
-      </svg>
-    `;
+    const diff = Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
+    let sh = (0.36 + 0.8 * diff) * (0.55 + 0.45 * smooth(0, 0.3, u)) * (0.84 + 0.3 * rand());
+    if (rand() < 0.04) sh *= 1.5;                     // sparkle grains
+    c = [Math.min(1, c[0] * sh), Math.min(1, c[1] * sh), Math.min(1, c[2] * sh)];
+    put(PTS, W, c, [0, 0, 0], rand(), 0);
+    if (i % 14 === 0) surfSamples.push(W);
   }
-
-  // UPDATE CANVAS
-
-  function update() {
-
-    const text = word.innerText
-      .replace(/\u00a0/g, ' ')
-      .trim();
-
-    const active = text.length > 0;
-
-    document.body.classList.toggle('active', active);
-
-    status.textContent = active
-      ? 'GENERATED FROM YOUR WORDS'
-      : 'TYPE SOMETHING TO BEGIN';
-
-    left.classList.remove('show');
-    right.classList.remove('show');
-
-    left.classList.toggle('both', side.value === 'both');
-    right.classList.toggle('both', side.value === 'both');
-
-    left.classList.toggle('left', true);
-    right.classList.toggle('right', true);
-
-    left.style.display = side.value === 'right'
-      ? 'none'
-      : 'block';
-
-    right.style.display = side.value === 'left'
-      ? 'none'
-      : 'block';
-
-    if (active) {
-
-      if (text !== lastText || !left.innerHTML) {
-
-        left.innerHTML = makeSigil(text, style.value);
-        right.innerHTML = makeSigil(text, style.value);
-
-        lastText = text;
-
-      }
-
-      left.classList.add('show');
-      right.classList.add('show');
-
-    }
-
+  for (let i = 0; i < nHair; i++) {
+    const u = 0.06 + 0.94 * Math.pow(rand(), 0.8), v = rand() < 0.5 ? -1 : 1;
+    const P = S.pos(u, v), Q = S.pos(Math.min(1.02, u + 0.03 * rnd(-1, 2)), v * 1.3);
+    let d = norm([Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]]);
+    d = norm([d[0] + rnd(-.45, .45), d[1] + rnd(-.45, .45), d[2] + rnd(-.45, .45)]);
+    const len = o.L * rnd(0.025, 0.075) * (rand() < 0.08 ? 2.2 : 1) * (mode === 'leaf' ? 0.6 : 1);
+    const W = fr.pt(P), V = fr.dir(d).map(x => x * len);
+    const base = mode === 'leaf' ? [0.45, 0.6, 0.3] : mode === 'wilt' ? [0.95, 0.88, 0.6] : [0.97, 0.8, 0.86];
+    const tip = mode === 'leaf' ? [0.7, 0.8, 0.55] : [1, 0.95, 0.96];
+    const seed = rand();
+    put(HAIR, W, base, V, seed, 0); put(HAIR, W, tip, V, seed, 1);
   }
+}
 
-  // LIVE TEXT INPUT
+function petalOpts(L, az, inner, droop) {
+  return {
+    L: L * rnd(0.9, 1.06), W: L * (inner ? rnd(0.2, 0.235) : rnd(0.15, 0.18)), az,
+    phi0: droop ? rnd(0.05, 0.25) : rnd(0.7, 0.9),
+    a1: droop ? rnd(0.3, 0.7) : rnd(0.9, 1.25),
+    a2: droop ? rnd(0.2, 1.2) : rnd(1.2, 2.3),
+    tw: rnd(-1.0, 1.0), bend: rnd(-0.18, 0.18), k: rnd(0.22, 0.4),
+    ruf: rnd(0.16, 0.3), fr: rnd(16, 26), ph: rnd(0, TAU),
+  };
+}
 
-  word.addEventListener('input', update);
-
-  // COLOR CONTROL
-
-  color.addEventListener('input', () => {
-
-    document.documentElement.style.setProperty(
-      '--art',
-      color.value
-    );
-
-    document.getElementById('colorName').textContent =
-      color.value.toUpperCase();
-
-  });
-
-  // COLOR PRESETS
-
-  document.querySelectorAll('.swatch').forEach(button => {
-
-    button.addEventListener('click', () => {
-
-      color.value = button.dataset.color;
-
-      color.dispatchEvent(new Event('input'));
-
-    });
-
-  });
-
-  // INTENSITY
-
-  intensity.addEventListener('input', () => {
-
-    document.documentElement.style.setProperty(
-      '--intensity',
-      intensity.value / 100
-    );
-
-    document.getElementById('intensityVal').textContent =
-      intensity.value + '%';
-
-  });
-
-  // ARTWORK SCALE
-
-  size.addEventListener('input', () => {
-
-    document.documentElement.style.setProperty(
-      '--art-size',
-      size.value / 100
-    );
-
-    document.getElementById('sizeVal').textContent =
-      size.value + '%';
-
-  });
-
-  // POSITION
-
-  side.addEventListener('change', update);
-
-  // ART STYLE
-
-  style.addEventListener('change', () => {
-
-    lastText = '';
-    update();
-
-  });
-
-  // RESET SETTINGS
-
-  document.getElementById('resetBtn').addEventListener('click', () => {
-
-    color.value = '#b8a4ff';
-    color.dispatchEvent(new Event('input'));
-
-    intensity.value = 85;
-    intensity.dispatchEvent(new Event('input'));
-
-    size.value = 100;
-    size.dispatchEvent(new Event('input'));
-
-    side.value = 'left';
-    style.value = 'auto';
-
-    lastText = '';
-    update();
-
-  });
-
-  // ENTER KEY
-
-  word.addEventListener('keydown', e => {
-
-    if (e.key === 'Enter') {
-
-      e.preventDefault();
-
-      document.execCommand('insertText', false, ' ');
-
+function addStamens(fr, L) {
+  const base = rnd(0, TAU);
+  for (let i = 0; i < 7; i++) {
+    const pist = i === 6, a = pist ? rnd(0, TAU) : base + i * TAU / 6 + rnd(-.25, .25);
+    const len = L * (pist ? 0.78 : rnd(0.55, 0.68)), spread = pist ? 0.12 : rnd(0.28, 0.42);
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const at = t => { const r = spread * len * t * t, z = len * t * (1 - 0.15 * t); return [ca * r, sa * r, z]; };
+    for (let k = 0; k < 520; k++) {
+      const t = rand(), p = at(t), j = 0.007 * L;
+      const c = pist ? [0.72, 0.8, 0.42] : mix3([0.80, 0.86, 0.36], [0.97, 0.80, 0.2], t);
+      const sh = rnd(0.7, 1.15);
+      put(PTS, fr.pt([p[0] + rnd(-j, j), p[1] + rnd(-j, j), p[2] + rnd(-j, j)]), c.map(x => Math.min(1, x * sh)), [0, 0, 0], rand(), 0);
     }
+    const tip = at(1), t0 = at(0.96), ax = norm([tip[0] - t0[0], tip[1] - t0[1], tip[2] - t0[2]]);
+    const side = norm(cross(ax, [ca, sa, 0.3]));
+    for (let k = 0; k < (pist ? 160 : 420); k++) {     // anther / stigma
+      const s = rnd(-1, 1), th = rnd(0, TAU), rr = (pist ? 0.022 : 0.02) * L * Math.sqrt(1 - s * s);
+      const along = pist ? ax : side, o2 = cross(along, pist ? side : ax), hl = (pist ? 0.02 : 0.075) * L;
+      const p = [0, 1, 2].map(q => tip[q] + along[q] * s * hl + (o2[q] * Math.cos(th) + (pist ? side[q] : ax[q]) * Math.sin(th)) * rr);
+      const c = pist ? [0.45, 0.5, 0.22] : mix3([0.55, 0.2, 0.05], [0.9, 0.5, 0.15], rand());
+      put(PTS, fr.pt(p), c, [0, 0, 0], rand(), 0);
+    }
+  }
+}
 
-  });
+function addLily(center, axis, L, opts = {}) {
+  const fr = frame(center, axis), base = rnd(0, TAU), droop = !!opts.wilt;
+  const n = opts.n || 15000;
+  for (let k = 0; k < 2; k++) for (let i = 0; i < 3; i++) {
+    const az = base + i * TAU / 3 + (k ? TAU / 6 : 0) + rnd(-.12, .12);
+    addPetal(fr, petalOpts(L, az, k === 1, droop), droop ? 'wilt' : 'lily', k ? n : n * 0.8 | 0, droop ? 400 : 700);
+  }
+  if (!droop) addStamens(fr, L);
+}
 
-  update();
+function addLeaf(origin, axis, az, L) {
+  const fr = frame(origin, axis);
+  addPetal(fr, { L, W: L * 0.13, az, phi0: rnd(0.9, 1.3), a1: rnd(0.2, 0.6), a2: rnd(0, 0.5), tw: rnd(-.5, .5), bend: rnd(-.1, .1), k: 0.5, ruf: 0.05, fr: 9, ph: rnd(0, TAU) }, 'leaf', 6500, 160);
+}
 
-})();
+function addBud(center, axis, L) {
+  const fr = frame(center, axis);
+  for (let i = 0; i < 9000; i++) {
+    const s = rand(), th = rnd(0, TAU), rib = Math.cos(3 * th);
+    const rad = 0.17 * L * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.72)), 0.8) * (1 + 0.1 * rib);
+    const p = fr.pt([rad * Math.cos(th), rad * Math.sin(th), s * L]);
+    let n = fr.dir(norm([Math.cos(th), Math.sin(th), 0.25 - s * 0.5])); if (n[2] < 0) n = n.map(x => -x);
+    let c = mix3([0.28, 0.46, 0.14], [0.88, 0.84, 0.3], smooth(0.05, 0.55, s));
+    if (rib < -0.75) c = mix3(c, [0.3, 0.4, 0.1], 0.6);
+    const sh = (0.3 + 0.8 * Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2])) * rnd(0.85, 1.15);
+    put(PTS, p, c.map(x => Math.min(1, x * sh)), [0, 0, 0], rand(), 0);
+    if (i % 14 === 0) surfSamples.push(p);
+    if (i % 22 === 0) {
+      const d = fr.dir(norm([Math.cos(th) + rnd(-.4, .4), Math.sin(th) + rnd(-.4, .4), rnd(-.3, .5)])).map(x => x * L * rnd(0.02, 0.05));
+      const seed = rand(); put(HAIR, p, [0.9, 0.88, 0.5], d, seed, 0); put(HAIR, p, [1, 1, 0.85], d, seed, 1);
+    }
+  }
+}
+
+function addStem(a, ctrl, b, rad) {
+  for (let i = 0; i < 4200; i++) {
+    const t = rand(), m = 1 - t, th = rnd(0, TAU);
+    const c = [0, 1, 2].map(q => m * m * a[q] + 2 * m * t * ctrl[q] + t * t * b[q]);
+    const n = [Math.cos(th), 0, Math.sin(th)];
+    const p = [c[0] + n[0] * rad, c[1], c[2] + n[2] * rad];
+    const sh = (0.25 + 0.75 * Math.max(0, n[0] * LIGHT[0] + Math.abs(n[2]) * LIGHT[2])) * rnd(0.8, 1.15);
+    put(PTS, p, [0.22 * sh, 0.42 * sh, 0.13 * sh], [0, 0, 0], rand(), 0);
+    if (i % 40 === 0) surfSamples.push(p);
+  }
+}
+
+function buildScene() {
+  const root = [0.12, -2.5, -0.35];
+  const F = [
+    { c: [-0.52, 0.80, 0.00], a: [-0.72, 0.28, 0.63], L: 1.15 },
+    { c: [0.52, 0.18, 0.28], a: [0.30, 0.02, 0.95], L: 1.2 },
+    { c: [-0.60, -0.85, 0.12], a: [-0.42, -0.5, 0.75], L: 1.18 },
+  ];
+  const wilt = { c: [0.78, -0.8, -0.1], a: [0.22, -0.95, 0.2], L: 0.95 };
+  const bud = { c: [0.34, 1.2, -0.3], a: [0.25, 0.95, 0.15], L: 0.72 };
+  for (const f of [...F, wilt, bud]) {
+    const ax = norm(f.a), back = [f.c[0] - ax[0] * 0.7, f.c[1] - ax[1] * 0.7 - 0.3, f.c[2] - ax[2] * 0.7];
+    addStem(f.c, back, root, 0.032);
+  }
+  addLeaf([0.05, 0.75, -0.3], [0.2, 0.9, 0.3], 0.3, 0.9);
+  addLeaf([0.1, -0.2, -0.3], [-0.1, 0.9, 0.3], 2.6, 0.85);
+  addLeaf([0.2, -0.5, -0.35], [0.5, 0.7, 0.3], 0.0, 0.95);
+  addLeaf([0.1, -1.4, -0.3], [-0.5, 0.6, 0.4], 3.3, 0.8);
+  addLeaf([0.55, 0.9, -0.4], [0.6, 0.6, 0.2], 0.4, 0.7);
+  addBud(bud.c, bud.a, bud.L);
+  addLily(wilt.c, wilt.a, wilt.L, { wilt: true, n: 9000 });
+  for (const f of F) addLily(f.c, f.a, f.L);
+
+  const bins = new Map(), bh = 0.022;
+  surfSamples.forEach((p, i) => { const k = Math.floor(p[1] / bh); if (!bins.has(k)) bins.set(k, []); bins.get(k).push(i); });
+  let made = 0, guard = 0;
+  while (made < 6000 && guard++ < 200000) {
+    const a = surfSamples[rand() * surfSamples.length | 0];
+    const row = bins.get(Math.floor(a[1] / bh) + (rand() * 3 | 0) - 1); if (!row) continue;
+    const b = surfSamples[row[rand() * row.length | 0]], dx = Math.abs(a[0] - b[0]);
+    if (dx < 0.25 || dx > 1.3) continue;
+    const z = Math.min(a[2], b[2]) - rnd(0.2, 0.5), g = rnd(0.3, 0.9);
+    const col = [g, g * 0.95, g * 0.93];
+    put(CONN, [a[0], a[1], z], col, [0, 0, 0], rand(), 0);
+    put(CONN, [b[0], b[1], z], col, [0, 0, 0], rand(), 0);
+    made++;
+  }
+}
+buildScene();
+
+const VS = `
+attribute vec3 aPos, aCol, aVec; attribute vec2 aSF;
+uniform mat3 uR; uniform float uT, uF, uAsp, uPs, uAlpha, uBias, uHair;
+varying vec4 vC;
+vec3 flow(vec3 p, float t){
+  return vec3(
+    sin(p.y*1.9 + t*0.55) + 0.6*sin(p.z*3.1 + p.x*1.3 + t*0.37),
+    sin(p.x*2.2 + t*0.47 + 1.7) + 0.6*sin(p.z*2.7 - t*0.41 + p.y*0.9),
+    sin(p.x*2.9 + p.y*1.1 + t*0.43) + 0.6*sin(p.y*2.5 - t*0.52));
+}
+void main(){
+  float s = aSF.x, tip = aSF.y;
+  vec3 p = aPos;
+  p += 0.045 * flow(p, uT);                                   // slow breathing wobble
+  p += 0.012 * flow(p*3.7 + 4.0, uT*1.9);                     // finer ripple over the surface
+  p += 0.0035 * vec3(sin(uT*2.3 + s*90.0), cos(uT*2.9 + s*70.0), sin(uT*1.7 + s*50.0));  // grain shimmer
+  vec3 hv = aVec * uHair * (0.7 + 0.5*sin(uT*1.4 + s*40.0));
+  hv += length(aVec) * 0.4 * vec3(sin(uT*2.1 + s*61.0), cos(uT*1.7 + s*47.0), sin(uT*1.3 + s*29.0));
+  p += tip * hv;
+  vec3 q = uR * p;
+  float w = 6.0 - q.z;
+  gl_Position = vec4(q.x*uF/uAsp, (q.y + 0.22)*uF, (-q.z*0.15 - uBias)*w, w);
+  gl_PointSize = uPs * 6.0 / w;
+  vC = vec4(aCol, uAlpha * (1.0 - 0.45*tip));
+}`;
+const FS = `precision mediump float; varying vec4 vC; void main(){ gl_FragColor = vC; }`;
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog); gl.useProgram(prog);
+const loc = {}; for (const n of ['aPos', 'aCol', 'aVec', 'aSF']) loc[n] = gl.getAttribLocation(prog, n);
+const U = {}; for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair']) U[n] = gl.getUniformLocation(prog, n);
+
+function buf(arr) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return { b, n: arr.length / 11 }; }
+const B = { pts: buf(PTS), hair: buf(HAIR), conn: buf(CONN) };
+function bind(o) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, o.b); const S = 44;
+  gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, S, 0);
+  gl.enableVertexAttribArray(loc.aCol); gl.vertexAttribPointer(loc.aCol, 3, gl.FLOAT, false, S, 12);
+  gl.enableVertexAttribArray(loc.aVec); gl.vertexAttribPointer(loc.aVec, 3, gl.FLOAT, false, S, 24);
+  gl.enableVertexAttribArray(loc.aSF); gl.vertexAttribPointer(loc.aSF, 2, gl.FLOAT, false, S, 36);
+}
+
+let W, H, DPR;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR;
+  gl.viewport(0, 0, cv.width, cv.height);
+}
+addEventListener('resize', resize); resize();
+
+const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+addEventListener('pointermove', e => { mouse.tx = e.clientX / W * 2 - 1; mouse.ty = e.clientY / H * 2 - 1; });
+let paused = false, t = 0, last = performance.now();
+addEventListener('keydown', e => { if (e.key === ' ') { paused = !paused; e.preventDefault(); } });
+
+function frameLoop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!paused) t += dt;
+  mouse.x += (mouse.tx - mouse.x) * 0.05; mouse.y += (mouse.ty - mouse.y) * 0.05;
+  const ay = Math.sin(t * 0.23) * 0.10 + mouse.x * 0.28, ax = Math.sin(t * 0.17 + 1) * 0.04 + mouse.y * 0.16;
+  const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
+  // R = Rx * Ry  (column-major)
+  const R = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
+  const asp = cv.width / cv.height;
+  gl.depthMask(true);   // must be on, or the depth buffer is never cleared
+  gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  gl.uniformMatrix3fv(U.uR, false, R);
+  gl.uniform1f(U.uT, t); gl.uniform1f(U.uAsp, asp);
+  gl.uniform1f(U.uF, Math.min(6 / 2.0, 6 * asp / 1.8));
+  gl.uniform1f(U.uPs, Math.max(1.6, Math.min(cv.height, cv.width * 1.2) / 900 * 2.5));
+  gl.uniform1f(U.uHair, 1.0 + 0.45 * Math.sin(t * 0.55));
+
+  gl.disable(gl.BLEND); gl.depthMask(true);
+  gl.uniform1f(U.uAlpha, 1); gl.uniform1f(U.uBias, 0);
+  bind(B.pts); gl.drawArrays(gl.POINTS, 0, B.pts.n);
+
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  gl.uniform1f(U.uAlpha, 0.2);
+  bind(B.conn); gl.drawArrays(gl.LINES, 0, B.conn.n);
+  gl.uniform1f(U.uAlpha, 0.7); gl.uniform1f(U.uBias, 0.004);
+  bind(B.hair); gl.drawArrays(gl.LINES, 0, B.hair.n);
+  requestAnimationFrame(frameLoop);
+}
+requestAnimationFrame(frameLoop);
 </script>
-
 </body>
 </html>
