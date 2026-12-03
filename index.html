@@ -1,9 +1,970 @@
-<html>
-  <head>
-    <title>Random ahh project</title>
-  </head>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050505">
+<title>SIGIL — Type to create</title>
+
+<style>
+:root {
+  --bg: #fff;
+  --ink: #171717;
+  --art: #b8a4ff;
+  --glow: rgba(184,164,255,.35);
+  --intensity: .85;
+  --art-size: 1;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Georgia, "Times New Roman", serif;
+  transition: background .55s ease, color .55s ease;
+}
+
+body.active {
+  background: #050505;
+  color: #f5f1ea;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: .08;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");
+}
+
+.topbar {
+  position: absolute;
+  z-index: 20;
+  top: 26px;
+  left: 28px;
+}
+
+.menu-button {
+  border: 1px solid currentColor;
+  color: inherit;
+  background: transparent;
+  border-radius: 30px;
+  padding: 10px 16px;
+  font: 600 10px/1 Arial, sans-serif;
+  letter-spacing: .16em;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.menu-button:hover {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+body.active .menu-button:hover {
+  background: #f5f1ea;
+  color: #050505;
+}
+
+.hint {
+  position: absolute;
+  top: 36px;
+  right: 30px;
+  font: 9px Arial, sans-serif;
+  letter-spacing: .2em;
+  opacity: .48;
+  text-transform: uppercase;
+}
+
+.composition {
+  position: relative;
+  width: min(1000px, 92vw);
+  min-height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 4vw;
+}
+
+.word {
+  position: relative;
+  z-index: 4;
+  outline: none;
+  border: 0;
+  min-width: 1ch;
+  max-width: 100%;
+  text-align: center;
+  font-size: clamp(64px, 12vw, 150px);
+  line-height: .95;
+  letter-spacing: -.075em;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  caret-color: var(--art);
+  transition: color .4s ease, transform .4s ease;
+}
+
+.word:empty::before {
+  content: "type here";
+  opacity: .22;
+}
+
+body.active .word {
+  text-shadow: 0 0 35px rgba(255,255,255,.07);
+}
+
+.sigil-wrap {
+  position: absolute;
+  z-index: 2;
+  width: min(430px, 55vw);
+  height: min(430px, 55vw);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(.78) rotate(-8deg);
+  transition: opacity .7s ease, transform .9s cubic-bezier(.2,.8,.2,1);
+  filter: drop-shadow(0 0 12px var(--glow));
+}
+
+.sigil-wrap.show {
+  opacity: calc(.25 + var(--intensity) * .75);
+  transform: scale(var(--art-size)) rotate(0);
+}
+
+.sigil-wrap.left {
+  right: calc(50% + 130px);
+}
+
+.sigil-wrap.right {
+  left: calc(50% + 130px);
+  transform: scale(.78) rotate(8deg);
+}
+
+.sigil-wrap.right.show {
+  transform: scale(var(--art-size)) rotate(0);
+}
+
+.sigil-wrap.both {
+  width: min(360px, 43vw);
+  height: min(360px, 43vw);
+}
+
+.sigil-wrap.both.left {
+  right: calc(50% + 155px);
+}
+
+.sigil-wrap.both.right {
+  left: calc(50% + 155px);
+}
+
+.sigil-wrap svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sigil-wrap path,
+.sigil-wrap circle,
+.sigil-wrap ellipse,
+.sigil-wrap line,
+.sigil-wrap polygon {
+  vector-effect: non-scaling-stroke;
+}
+
+.sigil-wrap .main {
+  stroke: var(--art);
+  stroke-width: 1.65;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sigil-wrap .fine {
+  stroke: var(--art);
+  stroke-width: .75;
+  fill: none;
+  opacity: .7;
+}
+
+.sigil-wrap .solid {
+  fill: var(--art);
+  stroke: none;
+}
+
+.sigil-wrap .glow {
+  stroke: var(--art);
+  stroke-width: 4;
+  fill: none;
+  opacity: .18;
+  filter: blur(4px);
+}
+
+.side-label {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 9px Arial, sans-serif;
+  letter-spacing: .28em;
+  opacity: .35;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* SETTINGS PANEL */
+
+.panel {
+  position: absolute;
+  z-index: 30;
+  top: 72px;
+  left: 28px;
+  width: min(290px, calc(100vw - 56px));
+  padding: 20px;
+  background: rgba(14,14,16,.96);
+  color: #eee;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 12px;
+  box-shadow: 0 20px 70px rgba(0,0,0,.35);
+  backdrop-filter: blur(18px);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  transition: .22s ease;
+  font: 12px Arial, sans-serif;
+}
+
+.panel.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.panel-head strong {
+  font-size: 10px;
+  letter-spacing: .2em;
+}
+
+.close {
+  background: none;
+  border: 0;
+  color: #aaa;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.control {
+  margin: 17px 0;
+}
+
+.control-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 9px;
+  color: #c8c8c8;
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: #c0adff;
+  cursor: pointer;
+}
+
+input[type="color"] {
+  width: 36px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+select {
+  width: 100%;
+  background: #202024;
+  color: #eee;
+  border: 1px solid #444;
+  padding: 10px;
+  border-radius: 6px;
+  font: 12px Arial, sans-serif;
+  outline: none;
+}
+
+.color-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.swatches {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.swatch {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1px solid #777;
+  cursor: pointer;
+}
+
+.reset {
+  width: 100%;
+  padding: 11px;
+  margin-top: 10px;
+  border: 1px solid #555;
+  background: transparent;
+  color: #eee;
+  border-radius: 6px;
+  cursor: pointer;
+  font: 10px Arial, sans-serif;
+  letter-spacing: .15em;
+}
+
+@media (max-width: 650px) {
+  .topbar {
+    top: 18px;
+    left: 18px;
+  }
+
+  .hint {
+    top: 25px;
+    right: 18px;
+    font-size: 8px;
+  }
+
+  .composition {
+    padding: 35px 6vw;
+    min-height: 260px;
+  }
+
+  .word {
+    font-size: clamp(54px, 15vw, 100px);
+  }
+
+  .sigil-wrap {
+    width: 38vw;
+    height: 38vw;
+  }
+
+  .sigil-wrap.left {
+    right: calc(50% + 75px);
+  }
+
+  .sigil-wrap.right {
+    left: calc(50% + 75px);
+  }
+
+  .sigil-wrap.both.left {
+    right: calc(50% + 95px);
+  }
+
+  .sigil-wrap.both.right {
+    left: calc(50% + 95px);
+  }
+
+  .side-label {
+    bottom: 20px;
+  }
+}
+</style>
+</head>
+
 <body>
-  <h1 align= "centre">Random porjects here</h1>
-  <p align= "centre"> Stay cornicaly online to look at random shit🥀</p>
+
+<main class="stage">
+
+  <div class="grain"></div>
+
+  <header class="topbar">
+    <button class="menu-button" id="menuBtn" aria-expanded="false">
+      ✳ &nbsp; SETTINGS
+    </button>
+  </header>
+
+  <div class="hint">A living typographic study</div>
+
+  <section class="composition" aria-label="Typography canvas">
+
+    <div class="sigil-wrap left" id="sigilLeft"></div>
+
+    <div class="sigil-wrap right" id="sigilRight"></div>
+
+    <div
+      class="word"
+      id="word"
+      contenteditable="true"
+      spellcheck="false"
+      role="textbox"
+      aria-label="Type your word or phrase"
+    > </div>
+
+  </section>
+
+  <div class="side-label" id="status">
+    TYPE SOMETHING TO BEGIN
+  </div>
+
+  <!-- SETTINGS -->
+
+  <aside class="panel" id="panel">
+
+    <div class="panel-head">
+      <strong>COMPOSITION SETTINGS</strong>
+      <button class="close" id="closeBtn">×</button>
+    </div>
+
+    <div class="control">
+
+      <div class="control-head">
+        <label for="color">Sigil colour</label>
+        <span id="colorName">Lavender</span>
+      </div>
+
+      <div class="color-row">
+
+        <input id="color" type="color" value="#b8a4ff">
+
+        <div class="swatches">
+
+          <button class="swatch" data-color="#b8a4ff"
+          style="background:#b8a4ff" aria-label="Lavender"></button>
+
+          <button class="swatch" data-color="#f0f0f0"
+          style="background:#f0f0f0" aria-label="White"></button>
+
+          <button class="swatch" data-color="#ff4568"
+          style="background:#ff4568" aria-label="Red"></button>
+
+          <button class="swatch" data-color="#5be7d0"
+          style="background:#5be7d0" aria-label="Mint"></button>
+
+          <button class="swatch" data-color="#e4b45c"
+          style="background:#e4b45c" aria-label="Gold"></button>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="control">
+      <div class="control-head">
+        <label for="intensity">Intensity</label>
+        <output id="intensityVal">85%</output>
+      </div>
+      <input id="intensity" type="range"
+      min="10" max="100" value="85">
+    </div>
+
+    <div class="control">
+      <div class="control-head">
+        <label for="size">Artwork scale</label>
+        <output id="sizeVal">100%</output>
+      </div>
+      <input id="size" type="range"
+      min="65" max="130" value="100">
+    </div>
+
+    <div class="control">
+      <div class="control-head">
+        <label for="side">Artwork position</label>
+      </div>
+
+      <select id="side">
+        <option value="left">Left of text</option>
+        <option value="right">Right of text</option>
+        <option value="both">Both sides</option>
+      </select>
+    </div>
+
+    <div class="control">
+      <div class="control-head">
+        <label for="style">Sigil character</label>
+      </div>
+
+      <select id="style">
+        <option value="auto">Auto from your text</option>
+        <option value="thorn">Thorn / organic</option>
+        <option value="orbital">Orbital / celestial</option>
+        <option value="circuit">Circuit / technical</option>
+        <option value="flame">Flame / sharp</option>
+      </select>
+    </div>
+
+    <button class="reset" id="resetBtn">
+      RESET SETTINGS
+    </button>
+
+  </aside>
+
+</main>
+
+<script>
+(() => {
+
+  const word = document.getElementById('word');
+  const panel = document.getElementById('panel');
+  const menuBtn = document.getElementById('menuBtn');
+
+  const left = document.getElementById('sigilLeft');
+  const right = document.getElementById('sigilRight');
+
+  const status = document.getElementById('status');
+
+  const color = document.getElementById('color');
+  const intensity = document.getElementById('intensity');
+  const size = document.getElementById('size');
+
+  const side = document.getElementById('side');
+  const style = document.getElementById('style');
+
+  let lastText = '';
+
+  // MENU
+
+  menuBtn.addEventListener('click', () => {
+    const open = panel.classList.toggle('open');
+    menuBtn.setAttribute('aria-expanded', String(open));
+  });
+
+  document.getElementById('closeBtn').addEventListener('click', () => {
+    panel.classList.remove('open');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      panel.classList.remove('open');
+      menuBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  // TEXT HASH
+
+  function hashText(str) {
+
+    let h = 2166136261;
+
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+
+    return h >>> 0;
+  }
+
+  // TEXT CATEGORY
+
+  function categoryFor(text) {
+
+    const t = text.toLowerCase();
+
+    if (/cyber|tech|code|system|digital|robot|machine|net|data/.test(t))
+      return 'circuit';
+
+    if (/moon|star|space|cosmos|void|night|sun|angel|heaven/.test(t))
+      return 'orbital';
+
+    if (/fire|flame|rage|wolf|snake|dragon|venom|blade/.test(t))
+      return 'flame';
+
+    return 'thorn';
+  }
+
+  // GENERATE CYPERSIGILISM ART
+
+  function makeSigil(text, variant) {
+
+    const seed = hashText(text + variant);
+
+    const rand = (n) => {
+      let x = Math.sin(seed * .000001 + n * 127.1) * 43758.5453;
+      return x - Math.floor(x);
+    };
+
+    const chosen = variant === 'auto'
+      ? categoryFor(text)
+      : variant;
+
+    let paths = '';
+
+    const add = (cls, d) =>
+      paths += `<path class="${cls}" d="${d}"/>`;
+
+    const circle = (cls, cx, cy, r) =>
+      paths += `<circle class="${cls}" cx="${cx}" cy="${cy}" r="${r}"/>`;
+
+    // Main mirrored spine
+
+    add('glow',
+      'M180 330 C115 260 245 205 175 130 C145 96 178 57 180 25'
+    );
+
+    add('main',
+      'M180 330 C115 260 245 205 175 130 C145 96 178 57 180 25'
+    );
+
+    add('main',
+      'M180 330 C245 260 115 205 185 130 C215 96 182 57 180 25'
+    );
+
+    add('fine',
+      'M180 320 C150 250 210 205 180 140 C165 105 180 75 180 45'
+    );
+
+    // Organic branches
+
+    for (let i = 0; i < 7; i++) {
+
+      const y = 55 + i * 38;
+      const dir = i % 2 ? 1 : -1;
+
+      const reach = 30 + rand(i) * 50;
+
+      const x = 180 + dir * (15 + rand(i + 20) * 18);
+
+      const tipX = x + dir * reach;
+      const tipY = y - 22 - rand(i + 40) * 24;
+
+      add('main',
+        `M${x} ${y} Q${x+dir*reach*.35} ${y-8} ${tipX} ${tipY} Q${x+dir*reach*.65} ${y+3} ${x} ${y+15}`
+      );
+
+      add('fine',
+        `M${tipX} ${tipY} l${dir*12} -${10+rand(i+60)*12} l${-dir*5} 16`
+      );
+
+      add('fine',
+        `M${x} ${y+4} l${-dir*(12+rand(i+80)*18)} ${18+rand(i+90)*16}`
+      );
+
+    }
+
+    // ORBITAL DESIGN
+
+    if (chosen === 'orbital') {
+
+      circle('main', 180, 178, 78);
+      circle('fine', 180, 178, 105);
+
+      paths += `
+        <ellipse class="main"
+        cx="180" cy="178" rx="130" ry="42"
+        transform="rotate(-38 180 178)"/>
+
+        <ellipse class="fine"
+        cx="180" cy="178" rx="110" ry="28"
+        transform="rotate(42 180 178)"/>
+      `;
+
+      for (let i = 0; i < 8; i++) {
+
+        const a = i * Math.PI / 4;
+
+        circle(
+          'solid',
+          180 + Math.cos(a) * 105,
+          178 + Math.sin(a) * 105,
+          2.2
+        );
+
+      }
+
+    }
+
+    // CIRCUIT DESIGN
+
+    else if (chosen === 'circuit') {
+
+      for (let i = 0; i < 5; i++) {
+
+        const y = 75 + i * 48;
+        const d = i % 2 ? 1 : -1;
+
+        add('main',
+          `M180 ${y} h${d*35} v${d*25} h${d*35}`
+        );
+
+        circle('solid', 180 + d * 70, y + d * 25, 3);
+
+      }
+
+      circle('fine', 180, 178, 58);
+      circle('main', 180, 178, 24);
+
+      add('fine', 'M180 105 V80 M180 250 V276');
+
+    }
+
+    // FLAME DESIGN
+
+    else if (chosen === 'flame') {
+
+      add('main',
+        'M180 300 C65 235 115 150 180 55 C165 135 250 132 235 210 C226 258 205 285 180 300 Z'
+      );
+
+      add('fine',
+        'M180 270 C140 225 165 178 195 145 C190 190 225 213 180 270 Z'
+      );
+
+      add('main',
+        'M180 55 l-16 24 16 -8 16 8 Z'
+      );
+
+    }
+
+    // THORN DESIGN
+
+    else {
+
+      add('main',
+        'M180 25 l-18 48 18 -18 18 18 Z'
+      );
+
+      add('main',
+        'M180 330 l-14 -38 14 10 14 -10 Z'
+      );
+
+      add('fine',
+        'M75 180 Q115 145 145 180 Q115 215 75 180 Z'
+      );
+
+      add('fine',
+        'M285 180 Q245 145 215 180 Q245 215 285 180 Z'
+      );
+
+      for (let i = 0; i < 6; i++) {
+
+        const x = 70 + i * 44;
+        const y = 90 + rand(i + 110) * 150;
+
+        paths += `
+          <polygon class="fine"
+          points="${x},${y-9} ${x+5},${y}
+          ${x},${y+9} ${x-5},${y}"/>
+        `;
+
+      }
+
+    }
+
+    circle('main', 180, 178, 7);
+    circle('fine', 180, 178, 14);
+
+    add('fine', 'M180 10 V345 M20 178 H340');
+
+    // Small decorative particles
+
+    for (let i = 0; i < 12; i++) {
+
+      const x = 35 + rand(i + 200) * 290;
+      const y = 35 + rand(i + 300) * 290;
+      const r = 1 + rand(i + 400) * 2;
+
+      circle('solid', x, y, r);
+
+    }
+
+    return `
+      <svg viewBox="0 0 360 360"
+      xmlns="http://www.w3.org/2000/svg">
+        ${paths}
+      </svg>
+    `;
+  }
+
+  // UPDATE CANVAS
+
+  function update() {
+
+    const text = word.innerText
+      .replace(/\u00a0/g, ' ')
+      .trim();
+
+    const active = text.length > 0;
+
+    document.body.classList.toggle('active', active);
+
+    status.textContent = active
+      ? 'GENERATED FROM YOUR WORDS'
+      : 'TYPE SOMETHING TO BEGIN';
+
+    left.classList.remove('show');
+    right.classList.remove('show');
+
+    left.classList.toggle('both', side.value === 'both');
+    right.classList.toggle('both', side.value === 'both');
+
+    left.classList.toggle('left', true);
+    right.classList.toggle('right', true);
+
+    left.style.display = side.value === 'right'
+      ? 'none'
+      : 'block';
+
+    right.style.display = side.value === 'left'
+      ? 'none'
+      : 'block';
+
+    if (active) {
+
+      if (text !== lastText || !left.innerHTML) {
+
+        left.innerHTML = makeSigil(text, style.value);
+        right.innerHTML = makeSigil(text, style.value);
+
+        lastText = text;
+
+      }
+
+      left.classList.add('show');
+      right.classList.add('show');
+
+    }
+
+  }
+
+  // LIVE TEXT INPUT
+
+  word.addEventListener('input', update);
+
+  // COLOR CONTROL
+
+  color.addEventListener('input', () => {
+
+    document.documentElement.style.setProperty(
+      '--art',
+      color.value
+    );
+
+    document.getElementById('colorName').textContent =
+      color.value.toUpperCase();
+
+  });
+
+  // COLOR PRESETS
+
+  document.querySelectorAll('.swatch').forEach(button => {
+
+    button.addEventListener('click', () => {
+
+      color.value = button.dataset.color;
+
+      color.dispatchEvent(new Event('input'));
+
+    });
+
+  });
+
+  // INTENSITY
+
+  intensity.addEventListener('input', () => {
+
+    document.documentElement.style.setProperty(
+      '--intensity',
+      intensity.value / 100
+    );
+
+    document.getElementById('intensityVal').textContent =
+      intensity.value + '%';
+
+  });
+
+  // ARTWORK SCALE
+
+  size.addEventListener('input', () => {
+
+    document.documentElement.style.setProperty(
+      '--art-size',
+      size.value / 100
+    );
+
+    document.getElementById('sizeVal').textContent =
+      size.value + '%';
+
+  });
+
+  // POSITION
+
+  side.addEventListener('change', update);
+
+  // ART STYLE
+
+  style.addEventListener('change', () => {
+
+    lastText = '';
+    update();
+
+  });
+
+  // RESET SETTINGS
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+
+    color.value = '#b8a4ff';
+    color.dispatchEvent(new Event('input'));
+
+    intensity.value = 85;
+    intensity.dispatchEvent(new Event('input'));
+
+    size.value = 100;
+    size.dispatchEvent(new Event('input'));
+
+    side.value = 'left';
+    style.value = 'auto';
+
+    lastText = '';
+    update();
+
+  });
+
+  // ENTER KEY
+
+  word.addEventListener('keydown', e => {
+
+    if (e.key === 'Enter') {
+
+      e.preventDefault();
+
+      document.execCommand('insertText', false, ' ');
+
+    }
+
+  });
+
+  update();
+
+})();
+</script>
+
 </body>
 </html>
